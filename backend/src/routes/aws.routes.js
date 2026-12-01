@@ -19,6 +19,10 @@ const {
   authenticateToken,
 } = require("../middleware/auth.middleware");
 
+const {
+  authorizeRoles,
+} = require("../middleware/role.middleware");
+
 const router = express.Router();
 
 const upload = multer({
@@ -52,17 +56,19 @@ router.get("/rds-test", async (req, res) => {
   }
 });
 
+
 router.get(
   "/s3-files",
   authenticateToken,
+  authorizeRoles("admin", "manager"),
   listFiles
 );
 
 router.post(
   "/s3-upload",
   authenticateToken,
+  authorizeRoles("admin", "manager"),
   upload.single("file"),
   uploadFile
 );
-
 module.exports = router;
