@@ -1,6 +1,30 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
 
+import {
+  Alert,
+  Box,
+  Card,
+  CardContent,
+  Chip,
+  CircularProgress,
+  Divider,
+  Stack,
+  Typography,
+} from "@mui/material";
+
+import {
+  AccountTree,
+  ArrowForward,
+  Cloud,
+  CloudDone,
+  CloudQueue,
+  Dns,
+  Hub,
+  Security,
+  Storage,
+} from "@mui/icons-material";
+
 function AWSStatus() {
   const [status, setStatus] = useState(null);
   const [services, setServices] = useState([]);
@@ -10,6 +34,7 @@ function AWSStatus() {
   const loadAWSData = async () => {
     try {
       setLoading(true);
+      setError("");
 
       const [statusResponse, servicesResponse] =
         await Promise.all([
@@ -18,8 +43,7 @@ function AWSStatus() {
         ]);
 
       setStatus(statusResponse.data.aws);
-      setServices(servicesResponse.data.services);
-      setError("");
+      setServices(servicesResponse.data.services || []);
     } catch (error) {
       setError(
         error.response?.data?.message ||
@@ -34,159 +58,705 @@ function AWSStatus() {
     loadAWSData();
   }, []);
 
+  /* =========================
+     LOADING
+  ========================= */
+
   if (loading) {
     return (
-      <div className="page">
-        <p>Loading AWS status...</p>
-      </div>
+      <Box
+        sx={{
+          minHeight: "60vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          px: 2,
+        }}
+      >
+        <Stack alignItems="center" spacing={2}>
+          <CircularProgress size={38} />
+
+          <Typography color="text.secondary">
+            Loading AWS status...
+          </Typography>
+        </Stack>
+      </Box>
     );
   }
 
   return (
-    <div className="page">
+    <Box
+      sx={{
+        maxWidth: 1400,
+        mx: "auto",
+        p: {
+          xs: 2,
+          md: 4,
+        },
+      }}
+    >
+      {/* =========================
+          PAGE HEADER
+      ========================= */}
 
-      <div className="page-header">
-        <div>
-          <h1>AWS Status</h1>
-          <p>
+      <Stack
+        direction={{
+          xs: "column",
+          sm: "row",
+        }}
+        justifyContent="space-between"
+        alignItems={{
+          xs: "flex-start",
+          sm: "center",
+        }}
+        spacing={2}
+        sx={{ mb: 4 }}
+      >
+        <Box>
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
+            sx={{ mb: 1 }}
+          >
+            <Box
+              sx={{
+                width: 44,
+                height: 44,
+                borderRadius: 2,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "primary.main",
+                backgroundColor: "primary.50",
+              }}
+            >
+              <Cloud />
+            </Box>
+
+            <Typography
+              variant="h4"
+              fontWeight={800}
+              color="text.primary"
+            >
+              AWS Status
+            </Typography>
+          </Stack>
+
+          <Typography
+            variant="body1"
+            color="text.secondary"
+          >
             AWS infrastructure and service status
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Box>
+
+        {status && (
+          <Chip
+            icon={
+              status.connected ? (
+                <CloudDone />
+              ) : (
+                <CloudQueue />
+              )
+            }
+            label={
+              status.connected
+                ? "AWS Connected"
+                : "Demo Mode"
+            }
+            color={
+              status.connected
+                ? "success"
+                : "warning"
+            }
+            variant="outlined"
+            sx={{
+              fontWeight: 700,
+              px: 0.5,
+            }}
+          />
+        )}
+      </Stack>
+
+      {/* =========================
+          ERROR
+      ========================= */}
 
       {error && (
-        <div className="error-message">
+        <Alert
+          severity="error"
+          onClose={() => setError("")}
+          sx={{
+            mb: 3,
+            borderRadius: 2,
+          }}
+        >
           {error}
-        </div>
+        </Alert>
       )}
+
+      {/* =========================
+          AWS ENVIRONMENT
+      ========================= */}
 
       {status && (
-        <div className="card">
+        <Card
+          elevation={0}
+          sx={{
+            border: "1px solid",
+            borderColor: "divider",
+            borderRadius: 3,
+            mb: 4,
+            overflow: "hidden",
+          }}
+        >
+          <CardContent
+            sx={{
+              p: {
+                xs: 2.5,
+                md: 3.5,
+              },
+            }}
+          >
+            <Stack
+              direction="row"
+              spacing={1.5}
+              alignItems="center"
+              sx={{ mb: 1 }}
+            >
+              <Cloud color="primary" />
 
-          <h2>AWS Environment</h2>
+              <Typography
+                variant="h6"
+                fontWeight={800}
+              >
+                AWS Environment
+              </Typography>
+            </Stack>
 
-          <div className="details-grid">
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ mb: 3 }}
+            >
+              Current AWS connection and deployment environment.
+            </Typography>
 
-            <div>
-              <strong>Connection</strong>
-              <p>
-                <span className="status-badge">
-                  {status.connected
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "repeat(3, 1fr)",
+                },
+                gap: 2,
+              }}
+            >
+              <InfoCard
+                icon={
+                  status.connected ? (
+                    <CloudDone />
+                  ) : (
+                    <CloudQueue />
+                  )
+                }
+                label="Connection"
+                value={
+                  status.connected
                     ? "CONNECTED"
-                    : "DEMO MODE"}
-                </span>
-              </p>
-            </div>
+                    : "DEMO MODE"
+                }
+                valueColor={
+                  status.connected
+                    ? "success.main"
+                    : "warning.main"
+                }
+              />
 
-            <div>
-              <strong>Region</strong>
-              <p>{status.region}</p>
-            </div>
+              <InfoCard
+                icon={<Cloud />}
+                label="Region"
+                value={status.region || "N/A"}
+              />
 
-            <div>
-              <strong>Environment</strong>
-              <p>{status.environment}</p>
-            </div>
-
-          </div>
-
-        </div>
+              <InfoCard
+                icon={<Dns />}
+                label="Environment"
+                value={status.environment || "N/A"}
+              />
+            </Box>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="card">
+      {/* =========================
+          AWS SERVICES
+      ========================= */}
 
-        <h2>AWS Services</h2>
+      <Card
+        elevation={0}
+        sx={{
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: 3,
+          mb: 4,
+          overflow: "hidden",
+        }}
+      >
+        <CardContent
+          sx={{
+            p: {
+              xs: 2.5,
+              md: 3.5,
+            },
+          }}
+        >
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
+            sx={{ mb: 1 }}
+          >
+            <Storage color="primary" />
 
-        {services.length === 0 ? (
-          <p>No AWS services found.</p>
-        ) : (
-          <div className="aws-services">
+            <Typography
+              variant="h6"
+              fontWeight={800}
+            >
+              AWS Services
+            </Typography>
+          </Stack>
 
-            {services.map((service) => (
-              <div
-                className="service-card"
-                key={service.name}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ mb: 3 }}
+          >
+            AWS services used by the AssetChain platform.
+          </Typography>
+
+          {services.length === 0 ? (
+            <Stack
+              alignItems="center"
+              justifyContent="center"
+              spacing={1}
+              sx={{ py: 6 }}
+            >
+              <CloudQueue
+                sx={{
+                  fontSize: 48,
+                  color: "text.disabled",
+                }}
+              />
+
+              <Typography
+                variant="h6"
+                color="text.secondary"
               >
+                No AWS services found
+              </Typography>
 
-                <div className="service-header">
-                  <h3>{service.name}</h3>
+              <Typography
+                variant="body2"
+                color="text.disabled"
+              >
+                No service information is currently available.
+              </Typography>
+            </Stack>
+          ) : (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "repeat(2, 1fr)",
+                  lg: "repeat(3, 1fr)",
+                },
+                gap: 2,
+              }}
+            >
+              {services.map((service) => (
+                <ServiceCard
+                  key={service.name}
+                  service={service}
+                />
+              ))}
+            </Box>
+          )}
+        </CardContent>
+      </Card>
 
-                  <span className="status-badge">
-                    {service.status}
-                  </span>
-                </div>
+      {/* =========================
+          ARCHITECTURE
+      ========================= */}
 
-                <p>
-                  {service.purpose}
-                </p>
+      <Card
+        elevation={0}
+        sx={{
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: 3,
+          overflow: "hidden",
+        }}
+      >
+        <CardContent
+          sx={{
+            p: {
+              xs: 2.5,
+              md: 3.5,
+            },
+          }}
+        >
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
+            sx={{ mb: 1 }}
+          >
+            <AccountTree color="primary" />
 
-              </div>
-            ))}
+            <Typography
+              variant="h6"
+              fontWeight={800}
+            >
+              AssetChain AWS Architecture
+            </Typography>
+          </Stack>
 
-          </div>
-        )}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ mb: 4 }}
+          >
+            High-level architecture of the AssetChain platform.
+          </Typography>
 
-      </div>
+          {/* APPLICATION FLOW */}
 
-      <div className="card">
+          <Typography
+            variant="subtitle2"
+            fontWeight={700}
+            color="text.secondary"
+            sx={{ mb: 2 }}
+          >
+            Application & Blockchain Flow
+          </Typography>
 
-        <h2>AssetChain AWS Architecture</h2>
+          <ArchitectureFlow
+            steps={[
+              {
+                title: "React",
+                icon: <AccountTree />,
+              },
+              {
+                title: "ALB",
+                icon: <Hub />,
+              },
+              {
+                title: "EC2",
+                icon: <Dns />,
+              },
+              {
+                title: "Fabric",
+                icon: <Security />,
+              },
+            ]}
+          />
 
-        <div className="audit-flow">
+          <Divider sx={{ my: 4 }} />
 
-          <div className="audit-box">
-            React
-          </div>
+          {/* DOCUMENT FLOW */}
 
-          <span>→</span>
+          <Typography
+            variant="subtitle2"
+            fontWeight={700}
+            color="text.secondary"
+            sx={{ mb: 2 }}
+          >
+            Document Integrity Flow
+          </Typography>
 
-          <div className="audit-box">
-            ALB
-          </div>
+          <ArchitectureFlow
+            steps={[
+              {
+                title: "Documents",
+                icon: <Storage />,
+              },
+              {
+                title: "S3",
+                icon: <Cloud />,
+              },
+              {
+                title: "SHA-256",
+                icon: <Security />,
+              },
+              {
+                title: "Fabric",
+                icon: <AccountTree />,
+              },
+            ]}
+          />
+        </CardContent>
+      </Card>
+    </Box>
+  );
+}
 
-          <span>→</span>
+/* =========================================================
+   INFO CARD
+========================================================= */
 
-          <div className="audit-box">
-            EC2
-          </div>
+function InfoCard({
+  icon,
+  label,
+  value,
+  valueColor = "text.primary",
+}) {
+  return (
+    <Card
+      elevation={0}
+      sx={{
+        height: "100%",
+        border: "1px solid",
+        borderColor: "divider",
+        borderRadius: 2.5,
+        backgroundColor: "grey.50",
+        transition: "all 0.2s ease",
 
-          <span>→</span>
+        "&:hover": {
+          borderColor: "primary.light",
+          boxShadow: 1,
+        },
+      }}
+    >
+      <CardContent sx={{ p: 2.5 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          alignItems="center"
+          sx={{ mb: 1.5 }}
+        >
+          <Box
+            sx={{
+              color: "primary.main",
+              display: "flex",
+            }}
+          >
+            {icon}
+          </Box>
 
-          <div className="audit-box">
-            Fabric
-          </div>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            fontWeight={700}
+          >
+            {label}
+          </Typography>
+        </Stack>
 
-        </div>
+        <Typography
+          variant="body1"
+          fontWeight={800}
+          color={valueColor}
+        >
+          {value}
+        </Typography>
+      </CardContent>
+    </Card>
+  );
+}
 
-        <div className="audit-flow">
+/* =========================================================
+   SERVICE CARD
+========================================================= */
 
-          <div className="audit-box">
-            Documents
-          </div>
+function ServiceCard({ service }) {
+  const status = String(
+    service.status || ""
+  ).toUpperCase();
 
-          <span>→</span>
+  const isHealthy =
+    status === "ACTIVE" ||
+    status === "RUNNING" ||
+    status === "AVAILABLE" ||
+    status === "CONNECTED";
 
-          <div className="audit-box">
-            S3
-          </div>
+  return (
+    <Card
+      elevation={0}
+      sx={{
+        height: "100%",
+        border: "1px solid",
+        borderColor: "divider",
+        borderRadius: 2.5,
+        transition: "all 0.2s ease",
 
-          <span>→</span>
+        "&:hover": {
+          borderColor: "primary.main",
+          boxShadow: 2,
+          transform: "translateY(-2px)",
+        },
+      }}
+    >
+      <CardContent sx={{ p: 2.5 }}>
+        <Stack
+          direction="row"
+          justifyContent="space-between"
+          alignItems="center"
+          spacing={2}
+          sx={{ mb: 2 }}
+        >
+          <Stack
+            direction="row"
+            spacing={1.5}
+            alignItems="center"
+            minWidth={0}
+          >
+            <Box
+              sx={{
+                width: 42,
+                height: 42,
+                minWidth: 42,
+                borderRadius: 2,
+                backgroundColor: "primary.50",
+                color: "primary.main",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Cloud />
+            </Box>
 
-          <div className="audit-box">
-            SHA-256
-          </div>
+            <Typography
+              variant="subtitle1"
+              fontWeight={700}
+              noWrap
+            >
+              {service.name}
+            </Typography>
+          </Stack>
 
-          <span>→</span>
+          <Chip
+            label={service.status || "UNKNOWN"}
+            color={
+              isHealthy
+                ? "success"
+                : "default"
+            }
+            size="small"
+            sx={{
+              fontWeight: 700,
+              flexShrink: 0,
+            }}
+          />
+        </Stack>
 
-          <div className="audit-box">
-            Fabric
-          </div>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{
+            lineHeight: 1.7,
+          }}
+        >
+          {service.purpose || "No description available."}
+        </Typography>
+      </CardContent>
+    </Card>
+  );
+}
 
-        </div>
+/* =========================================================
+   ARCHITECTURE FLOW
+========================================================= */
 
-      </div>
+function ArchitectureFlow({ steps }) {
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: {
+          xs: 1,
+          md: 2,
+        },
+        flexWrap: "wrap",
+      }}
+    >
+      {steps.map((step, index) => (
+        <Box
+          key={step.title}
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: {
+              xs: 1,
+              md: 2,
+            },
+          }}
+        >
+          <Card
+            elevation={0}
+            sx={{
+              minWidth: {
+                xs: 125,
+                md: 150,
+              },
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 2.5,
+              textAlign: "center",
+              backgroundColor: "grey.50",
+              transition: "all 0.2s ease",
 
-    </div>
+              "&:hover": {
+                borderColor: "primary.main",
+                backgroundColor: "primary.50",
+              },
+            }}
+          >
+            <CardContent
+              sx={{
+                py: 2,
+                px: 2.5,
+              }}
+            >
+              <Box
+                sx={{
+                  color: "primary.main",
+                  mb: 0.75,
+                  display: "flex",
+                  justifyContent: "center",
+                }}
+              >
+                {step.icon}
+              </Box>
+
+              <Typography
+                variant="body2"
+                fontWeight={700}
+              >
+                {step.title}
+              </Typography>
+            </CardContent>
+          </Card>
+
+          {index < steps.length - 1 && (
+            <ArrowForward
+              color="action"
+              sx={{
+                display: {
+                  xs: "none",
+                  md: "block",
+                },
+              }}
+            />
+          )}
+        </Box>
+      ))}
+    </Box>
   );
 }
 

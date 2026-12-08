@@ -1,215 +1,564 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import api from "../services/api";
 
-function Blockchain() {
-  const [network, setNetwork] = useState(null);
-  const [blocks, setBlocks] = useState([]);
-  const [loading, setLoading] = useState(true);
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Divider,
+  InputAdornment,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+
+import {
+  ArrowBack,
+  ArrowForward,
+  CheckCircle,
+  DescriptionOutlined,
+  Person,
+  SendOutlined,
+  SwapHoriz,
+  TokenOutlined,
+} from "@mui/icons-material";
+
+function TransferAsset() {
+  const { id } = useParams();
+
+  const [form, setForm] = useState({
+    assetId: id || "",
+    currentOwner: "",
+    newOwner: "",
+    reason: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
-  const loadBlockchain = async () => {
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setLoading(true);
+    setSuccess("");
+    setError("");
+
     try {
-      setLoading(true);
+      const transferId = `TR-${Date.now()}`;
 
-      const [networkResponse, blocksResponse] =
-        await Promise.all([
-          api.get("/blockchain/network"),
-          api.get("/blockchain/blocks"),
-        ]);
+      const response = await api.post("/transfers", {
+        id: transferId,
+        assetId: form.assetId,
+        currentOwner: form.currentOwner,
+        newOwner: form.newOwner,
+        reason: form.reason,
+      });
 
-      setNetwork(networkResponse.data.network);
-      setBlocks(blocksResponse.data.blocks);
-      setError("");
+      setSuccess(
+        `Transfer request ${response.data.transfer.id} created successfully.`
+      );
+
+      setForm({
+        assetId: id || "",
+        currentOwner: "",
+        newOwner: "",
+        reason: "",
+      });
     } catch (error) {
       setError(
         error.response?.data?.message ||
-          "Failed to load blockchain data"
+          "Failed to create transfer request"
       );
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    loadBlockchain();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="page">
-        <p>Loading blockchain data...</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="page">
+    <Box
+      sx={{
+        maxWidth: 1200,
+        mx: "auto",
+        p: {
+          xs: 2,
+          md: 4,
+        },
+      }}
+    >
+      {/* PAGE HEADER */}
 
-      <div className="page-header">
-        <div>
-          <h1>Blockchain</h1>
-          <p>
-            Hyperledger Fabric network information
-          </p>
-        </div>
-      </div>
+      <Stack
+        direction={{
+          xs: "column",
+          sm: "row",
+        }}
+        justifyContent="space-between"
+        alignItems={{
+          xs: "flex-start",
+          sm: "center",
+        }}
+        spacing={2}
+        mb={4}
+      >
+        <Box>
+          <Typography
+            variant="h4"
+            sx={{
+              fontWeight: 800,
+              color: "#0f172a",
+              letterSpacing: "-0.5px",
+            }}
+          >
+            Transfer Asset
+          </Typography>
+
+          <Typography
+            sx={{
+              mt: 0.7,
+              color: "#64748b",
+              fontSize: 15,
+            }}
+          >
+            Request ownership transfer for an existing asset
+          </Typography>
+        </Box>
+
+        <Button
+          component={Link}
+          to="/assets"
+          variant="outlined"
+          startIcon={<ArrowBack />}
+          sx={{
+            textTransform: "none",
+            fontWeight: 700,
+            borderRadius: 2,
+            px: 2,
+            borderColor: "#cbd5e1",
+            color: "#334155",
+
+            "&:hover": {
+              borderColor: "#2563eb",
+              color: "#2563eb",
+              background: "#eff6ff",
+            },
+          }}
+        >
+          Back to Assets
+        </Button>
+      </Stack>
+
+      {/* SUCCESS / ERROR */}
+
+      {success && (
+        <Alert
+          severity="success"
+          icon={<CheckCircle />}
+          sx={{
+            mb: 3,
+            borderRadius: 2,
+          }}
+        >
+          {success}
+        </Alert>
+      )}
 
       {error && (
-        <div className="error-message">
+        <Alert
+          severity="error"
+          sx={{
+            mb: 3,
+            borderRadius: 2,
+          }}
+        >
           {error}
-        </div>
+        </Alert>
       )}
 
-      {network && (
-        <div className="card">
+      {/* TRANSFER FORM */}
 
-          <h2>Network Information</h2>
+      <Card
+        elevation={0}
+        sx={{
+          border: "1px solid #e2e8f0",
+          borderRadius: 3,
+          boxShadow: "0 8px 30px rgba(15,23,42,0.06)",
+          mb: 3,
+        }}
+      >
+        <CardContent
+          sx={{
+            p: {
+              xs: 2.5,
+              md: 4,
+            },
+          }}
+        >
+          <Stack
+            direction="row"
+            spacing={2}
+            alignItems="center"
+            mb={1}
+          >
+            <Box
+              sx={{
+                width: 48,
+                height: 48,
+                borderRadius: 2,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#2563eb",
+                background: "#eff6ff",
+              }}
+            >
+              <SwapHoriz sx={{ fontSize: 28 }} />
+            </Box>
 
-          <div className="details-grid">
+            <Box>
+              <Typography
+                variant="h6"
+                fontWeight={800}
+                color="#0f172a"
+              >
+                Ownership Transfer
+              </Typography>
 
-            <div>
-              <strong>Network</strong>
-              <p>{network.network}</p>
-            </div>
+              <Typography
+                variant="body2"
+                color="#64748b"
+              >
+                Enter the details required to initiate a transfer.
+              </Typography>
+            </Box>
+          </Stack>
 
-            <div>
-              <strong>Channel</strong>
-              <p>{network.channel}</p>
-            </div>
+          <Divider sx={{ my: 3 }} />
 
-            <div>
-              <strong>Organizations</strong>
-              <p>
-                {network.organizations.join(", ")}
-              </p>
-            </div>
+          <Box
+            component="form"
+            onSubmit={handleSubmit}
+          >
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  md: "repeat(2, 1fr)",
+                },
+                gap: 2.5,
+              }}
+            >
+              {/* Asset ID */}
 
-            <div>
-              <strong>Consensus</strong>
-              <p>{network.consensus}</p>
-            </div>
+              <TextField
+                fullWidth
+                label="Asset ID"
+                name="assetId"
+                value={form.assetId}
+                onChange={handleChange}
+                placeholder="A1001"
+                required
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <TokenOutlined
+                        sx={{ color: "#64748b" }}
+                      />
+                    </InputAdornment>
+                  ),
+                }}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: 2,
+                  },
+                }}
+              />
 
-            <div>
-              <strong>Chaincode</strong>
-              <p>{network.chaincode}</p>
-            </div>
+              {/* Current Owner */}
 
-          </div>
+              <TextField
+                fullWidth
+                label="Current Owner"
+                name="currentOwner"
+                value={form.currentOwner}
+                onChange={handleChange}
+                placeholder="Company A"
+                required
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Person
+                        sx={{ color: "#64748b" }}
+                      />
+                    </InputAdornment>
+                  ),
+                }}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: 2,
+                  },
+                }}
+              />
 
-        </div>
-      )}
+              {/* New Owner */}
 
-      <div className="card">
+              <TextField
+                fullWidth
+                label="New Owner"
+                name="newOwner"
+                value={form.newOwner}
+                onChange={handleChange}
+                placeholder="Company B"
+                required
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <Person
+                        sx={{ color: "#64748b" }}
+                      />
+                    </InputAdornment>
+                  ),
+                }}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: 2,
+                  },
+                }}
+              />
 
-        <h2>Recent Blockchain Blocks</h2>
+              {/* Transfer Reason */}
 
-        {blocks.length === 0 ? (
-          <p>No blockchain blocks found.</p>
-        ) : (
-          <div className="table-container">
+              <TextField
+                fullWidth
+                multiline
+                minRows={4}
+                label="Transfer Reason"
+                name="reason"
+                value={form.reason}
+                onChange={handleChange}
+                placeholder="Enter reason for transfer"
+                sx={{
+                  gridColumn: {
+                    xs: "auto",
+                    md: "1 / -1",
+                  },
 
-            <table>
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: 2,
+                  },
+                }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment
+                      position="start"
+                      sx={{
+                        alignSelf: "flex-start",
+                        mt: 1.5,
+                      }}
+                    >
+                      <DescriptionOutlined
+                        sx={{ color: "#64748b" }}
+                      />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Box>
 
-              <thead>
-                <tr>
-                  <th>Block</th>
-                  <th>Transaction ID</th>
-                  <th>Asset ID</th>
-                  <th>Action</th>
-                  <th>User</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
+            {/* Submit */}
 
-              <tbody>
+            <Stack
+              direction={{
+                xs: "column",
+                sm: "row",
+              }}
+              justifyContent="flex-end"
+              mt={3}
+            >
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={loading}
+                startIcon={<SendOutlined />}
+                sx={{
+                  minWidth: 220,
+                  height: 48,
+                  borderRadius: 2,
+                  textTransform: "none",
+                  fontWeight: 750,
+                  fontSize: 14,
 
-                {blocks.map((block) => (
-                  <tr key={block.blockNumber}>
+                  background:
+                    "linear-gradient(135deg,#2563eb,#1d4ed8)",
 
-                    <td>
-                      #{block.blockNumber}
-                    </td>
+                  boxShadow:
+                    "0 8px 20px rgba(37,99,235,0.25)",
 
-                    <td>
-                      {block.transactionId}
-                    </td>
+                  "&:hover": {
+                    background:
+                      "linear-gradient(135deg,#1d4ed8,#1e40af)",
+                    boxShadow:
+                      "0 10px 25px rgba(37,99,235,0.30)",
+                  },
+                }}
+              >
+                {loading
+                  ? "Submitting..."
+                  : "Submit Transfer Request"}
+              </Button>
+            </Stack>
+          </Box>
+        </CardContent>
+      </Card>
 
-                    <td>
-                      {block.assetId}
-                    </td>
+      {/* TRANSFER FLOW */}
 
-                    <td>
-                      {block.action}
-                    </td>
+      <Card
+        elevation={0}
+        sx={{
+          border: "1px solid #e2e8f0",
+          borderRadius: 3,
+          boxShadow:
+            "0 8px 30px rgba(15,23,42,0.05)",
+        }}
+      >
+        <CardContent
+          sx={{
+            p: {
+              xs: 2.5,
+              md: 4,
+            },
+          }}
+        >
+          <Typography
+            variant="h6"
+            fontWeight={800}
+            color="#0f172a"
+          >
+            Transfer Flow
+          </Typography>
 
-                    <td>
-                      {block.user}
-                    </td>
+          <Typography
+            variant="body2"
+            color="#64748b"
+            sx={{
+              mt: 0.5,
+              mb: 3,
+            }}
+          >
+            How an asset transfer request moves through AssetChain.
+          </Typography>
 
-                    <td>
-                      <span className="status-badge">
-                        {block.status}
-                      </span>
-                    </td>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexWrap: "wrap",
+              gap: 1.5,
+            }}
+          >
+            <FlowStep
+              number="01"
+              title="User Request"
+            />
 
-                  </tr>
-                ))}
+            <Arrow />
 
-              </tbody>
+            <FlowStep
+              number="02"
+              title="Backend API"
+            />
 
-            </table>
+            <Arrow />
 
-          </div>
-        )}
+            <FlowStep
+              number="03"
+              title="RBAC"
+            />
 
-      </div>
+            <Arrow />
 
-      <div className="card">
+            <FlowStep
+              number="04"
+              title="Approval"
+            />
 
-        <h2>Blockchain Transaction Flow</h2>
+            <Arrow />
 
-        <div className="audit-flow">
-
-          <div className="audit-box">
-            React
-          </div>
-
-          <span>→</span>
-
-          <div className="audit-box">
-            Backend API
-          </div>
-
-          <span>→</span>
-
-          <div className="audit-box">
-            Fabric Gateway
-          </div>
-
-          <span>→</span>
-
-          <div className="audit-box">
-            Peer
-          </div>
-
-          <span>→</span>
-
-          <div className="audit-box">
-            Orderer
-          </div>
-
-          <span>→</span>
-
-          <div className="audit-box">
-            Ledger
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
+            <FlowStep
+              number="05"
+              title="Fabric"
+            />
+          </Box>
+        </CardContent>
+      </Card>
+    </Box>
   );
 }
 
-export default Blockchain;
+function FlowStep({ number, title }) {
+  return (
+    <Box
+      sx={{
+        minWidth: 130,
+        p: 2,
+        borderRadius: 2.5,
+        border: "1px solid #dbe3ec",
+        background:
+          "linear-gradient(135deg,#f8fafc,#ffffff)",
+        textAlign: "center",
+        boxShadow:
+          "0 3px 10px rgba(15,23,42,0.04)",
+      }}
+    >
+      <Typography
+        sx={{
+          color: "#2563eb",
+          fontSize: 12,
+          fontWeight: 800,
+          mb: 0.5,
+        }}
+      >
+        {number}
+      </Typography>
+
+      <Typography
+        sx={{
+          color: "#1e293b",
+          fontWeight: 750,
+          fontSize: 14,
+        }}
+      >
+        {title}
+      </Typography>
+    </Box>
+  );
+}
+
+function Arrow() {
+  return (
+    <ArrowForward
+      sx={{
+        color: "#2563eb",
+        display: {
+          xs: "none",
+          sm: "block",
+        },
+      }}
+    />
+  );
+}
+
+export default TransferAsset;

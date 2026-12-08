@@ -13,6 +13,8 @@ const createApproval = (approvalData) => {
     id: approvalData.id,
     transferId: approvalData.transferId,
     assetId: approvalData.assetId,
+    currentOwner: approvalData.currentOwner,
+    newOwner: approvalData.newOwner,
     requestedBy: approvalData.requestedBy,
     reason: approvalData.reason,
     status: "PENDING",

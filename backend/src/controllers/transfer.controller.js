@@ -1,4 +1,5 @@
 const transferService = require("../services/transfer.service");
+const approvalService = require("../services/approval.service");
 
 const getTransfers = (req, res) => {
   const transfers = transferService.getAllTransfers();
@@ -38,17 +39,20 @@ const createTransfer = (req, res) => {
   if (!assetId || !currentOwner || !newOwner) {
     return res.status(400).json({
       success: false,
-      message: "Asset ID, current owner and new owner are required",
+      message:
+        "Asset ID, current owner and new owner are required",
     });
   }
 
   if (currentOwner === newOwner) {
     return res.status(400).json({
       success: false,
-      message: "New owner must be different from current owner",
+      message:
+        "New owner must be different from current owner",
     });
   }
 
+  // Create transfer request
   const transfer = transferService.createTransfer({
     id,
     assetId,
@@ -57,10 +61,22 @@ const createTransfer = (req, res) => {
     reason,
   });
 
+  // Create approval request automatically
+const approval = approvalService.createApproval({
+  id: `APR-${Date.now()}`,
+  transferId: transfer.id,
+  assetId: transfer.assetId,
+  currentOwner: transfer.currentOwner,
+  newOwner: transfer.newOwner,
+  requestedBy: req.user.username,
+  reason: transfer.reason,
+});
+
   res.status(201).json({
     success: true,
     message: "Transfer request created successfully",
     transfer,
+    approval,
   });
 };
 

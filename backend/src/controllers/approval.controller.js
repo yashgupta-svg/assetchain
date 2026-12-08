@@ -1,5 +1,6 @@
 const approvalService = require("../services/approval.service");
-
+const transferService = require("../services/transfer.service");
+const assetService = require("../services/asset.service");
 const getApprovals = (req, res) => {
   const approvals = approvalService.getAllApprovals();
 
@@ -65,16 +66,49 @@ const updateApprovalStatus = (req, res) => {
     });
   }
 
-  const approval = approvalService.updateApprovalStatus(
-    req.params.id,
-    status
-  );
+  const approval = approvalService.getApprovalById(req.params.id);
 
   if (!approval) {
     return res.status(404).json({
       success: false,
       message: "Approval not found",
     });
+  }
+
+  // Update approval
+  approval.status = status;
+
+  // If approved, update transfer and asset owner
+  if (status === "APPROVED") {
+
+    // Update transfer status
+    transferService.updateTransferStatus(
+      approval.transferId,
+      "APPROVED"
+    );
+
+    // Change asset owner
+    const asset = assetService.updateAsset(
+      approval.assetId,
+      {
+        owner: approval.newOwner,
+      }
+    );
+
+    if (!asset) {
+      return res.status(404).json({
+        success: false,
+        message: "Asset not found",
+      });
+    }
+  }
+
+  // If rejected, update transfer as rejected
+  if (status === "REJECTED") {
+    transferService.updateTransferStatus(
+      approval.transferId,
+      "REJECTED"
+    );
   }
 
   res.json({

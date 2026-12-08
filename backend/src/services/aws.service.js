@@ -8,16 +8,8 @@ const {
   HeadBucketCommand,
 } = require("@aws-sdk/client-s3");
 
-
-const {
-  listFiles,
-} = require("../controllers/s3.controller");
-
-const region =
-  process.env.AWS_REGION || "ap-south-1";
-
-const bucket =
-  process.env.AWS_S3_BUCKET;
+const region = process.env.AWS_REGION || "ap-south-1";
+const bucket = process.env.AWS_S3_BUCKET;
 
 const sts = new STSClient({
   region,
@@ -41,10 +33,10 @@ const getAWSStatus = async () => {
       bucket,
     };
   } catch (error) {
-    console.error(
-      "AWS connection check failed:",
-      error.message
-    );
+    console.error("AWS connection check failed:");
+    console.error("Name:", error.name);
+    console.error("Message:", error.message);
+    console.error("Code:", error.code);
 
     return {
       connected: false,
@@ -67,10 +59,10 @@ const getAWSServices = async () => {
 
     s3Status = "ACTIVE";
   } catch (error) {
-    console.error(
-      "S3 bucket check failed:",
-      error.message
-    );
+    console.error("S3 bucket check failed:");
+    console.error("Name:", error.name);
+    console.error("Message:", error.message);
+    console.error("Code:", error.code);
   }
 
   return [
